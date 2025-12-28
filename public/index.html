@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horse Racing Micro-Betting Demo</title>
+    <meta name="description"
+        content="Demonstration of Micro-Betting technology using Caton C3, Privy, x402, and ERC-8004">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0f1a;
+            --card: #141c2a;
+            --accent: #00d4aa;
+            --accent2: #6366f1;
+            --text: #f0f4f8;
+            --muted: #7a8599;
+            --success: #22c55e;
+            --warn: #f59e0b;
+            --error: #ef4444;
+            --border: #2a3545;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg) 0%, #0f1729 100%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(90deg, rgba(0, 212, 170, 0.1), rgba(99, 102, 241, 0.1));
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .btn-en {
+            background: linear-gradient(135deg, var(--accent), #00b894);
+            color: #000;
+        }
+
+        .btn-zh {
+            background: linear-gradient(135deg, #ef4444, #f97316);
+            color: #fff;
+        }
+
+        .btn-sec {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 212, 170, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Video Player Mock */
+        .video-section {
+            grid-column: 1 / -1;
+        }
+
+        .video-player {
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 16/9;
+            max-height: 300px;
+            border: 1px solid var(--border);
+        }
+
+        .video-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, transparent 30%, transparent 70%, rgba(0, 0, 0, 0.8) 100%);
+        }
+
+        .video-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .live-badge {
+            background: var(--error);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .latency-badge {
+            background: var(--accent);
+            color: #000;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .video-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .race-visual {
+            font-size: 3rem;
+            opacity: 0.6;
+        }
+
+        .video-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .race-info {
+            font-size: 0.8rem;
+        }
+
+        .race-name {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .race-status {
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
+
+        .frame-info {
+            text-align: right;
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-family: monospace;
+        }
+
+        /* Phase Box */
+        .phase-box {
+            grid-column: 1 / -1;
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .phase-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .narration {
+            display: none;
+            background: rgba(0, 212, 170, 0.1);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 10px;
+        }
+
+        .narration.active {
+            display: block;
+        }
+
+        .narration-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .narration-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        .narration-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        .narration-text {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: var(--text);
+        }
+
+        .narration-progress {
+            margin-top: 12px;
+            height: 4px;
+            background: rgba(0, 212, 170, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .narration-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .panel-icon {
+            font-size: 0.9rem;
+        }
+
+        /* Actors */
+        .actor {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.4s;
+        }
+
+        .actor-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .actor-icon.user {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+        }
+
+        .actor-icon.operator {
+            background: linear-gradient(135deg, var(--accent), #00b894);
+        }
+
+        .actor-icon.validator {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+        }
+
+        .actor-icon.stb {
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+        }
+
+        .actor-info {
+            flex: 1;
+        }
+
+        .actor-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .actor-role {
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        .actor-status {
+            font-size: 0.7rem;
+        }
+
+        /* Events */
+        .event {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent);
+            animation: slideIn 0.4s;
+            font-size: 0.8rem;
+        }
+
+        .event.bet {
+            border-left-color: #3b82f6;
+        }
+
+        .event.payment {
+            border-left-color: var(--accent);
+        }
+
+        .event.video {
+            border-left-color: #8b5cf6;
+        }
+
+        .event.settlement {
+            border-left-color: var(--success);
+        }
+
+        .event.dispute {
+            border-left-color: var(--error);
+        }
+
+        .event.current {
+            background: rgba(0, 212, 170, 0.15);
+            box-shadow: 0 0 10px rgba(0, 212, 170, 0.2);
+            border: 1px solid var(--accent);
+        }
+
+        .event-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .event-tag {
+            background: rgba(0, 212, 170, 0.2);
+            color: var(--accent);
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+
+        .event-title {
+            font-weight: 500;
+        }
+
+        .event-hash {
+            font-family: monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+
+        /* Betting Panel */
+        .betting-panel {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--card), #1a2738);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+
+        .betting-panel.visible {
+            display: block;
+        }
+
+        .odds-display {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .horse-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 80px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .horse-card.selected {
+            border-color: var(--accent);
+            background: rgba(0, 212, 170, 0.1);
+        }
+
+        .horse-card.winner {
+            border-color: var(--success);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .horse-num {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .horse-odds {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .horse-status {
+            font-size: 0.7rem;
+            margin-top: 4px;
+        }
+
+        /* Summary */
+        .summary {
+            grid-column: 1 / -1;
+            display: none;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(0, 212, 170, 0.1));
+            border: 1px solid var(--success);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .summary.visible {
+            display: block;
+        }
+
+        .summary-title {
+            font-weight: 700;
+            color: var(--success);
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.visible {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 12px;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .script-section {
+            margin-bottom: 14px;
+        }
+
+        .script-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .script-text {
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+
+            .video-player {
+                max-height: 200px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 id="title">🏇 Horse Racing Micro-Betting Demo</h1>
+        <p class="subtitle" id="subtitle">Caton C3 • Privy • x402 • ERC-8004 • STB TEE</p>
+    </header>
+
+    <div class="controls">
+        <button id="btn-en" class="btn btn-en" onclick="startDemo('en')">▶ Start Demo (English)</button>
+        <button id="btn-zh" class="btn btn-zh" onclick="startDemo('zh')">▶ 开始演示 (中文)</button>
+        <button id="btn-mute" class="btn btn-sec" onclick="toggleMute()" style="display:none;">🔇 Mute</button>
+        <button id="btn-script" class="btn btn-sec" onclick="showScripts()" style="display:none;">📜 Script</button>
+    </div>
+
+    <div class="main">
+        <!-- Video Player -->
+        <div class="video-section">
+            <div class="video-player" id="video-player">
+                <div class="video-overlay">
+                    <div class="video-header">
+                        <span class="live-badge" id="live-badge">● LIVE</span>
+                        <span class="latency-badge" id="latency-badge">⚡ 380ms</span>
+                    </div>
+                    <div class="video-center">
+                        <span class="race-visual" id="race-visual">🏇🏇🏇</span>
+                    </div>
+                    <div class="video-footer">
+                        <div class="race-info">
+                            <div class="race-name" id="race-name">Hong Kong Jockey Club - Race 5</div>
+                            <div class="race-status" id="race-status">Waiting to start...</div>
+                        </div>
+                        <div class="frame-info" id="frame-info">Frame: --<br>Hash: --</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="phase-box">
+            <div class="phase-name" id="phase-name">Ready to Start</div>
+            <div class="narration" id="narration">
+                <div class="narration-header">
+                    <div class="narration-dot"></div>
+                    <span class="narration-label" id="narration-label">🔊 Narrating</span>
+                </div>
+                <div class="narration-text" id="narration-text"></div>
+                <div class="narration-progress">
+                    <div class="narration-progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Betting Panel -->
+        <div class="betting-panel" id="betting-panel">
+            <div class="panel-title"><span class="panel-icon">🎰</span> <span id="lbl-betting">Live Odds</span></div>
+            <div class="odds-display" id="odds-display">
+                <div class="horse-card" id="horse-1">
+                    <div class="horse-num">#1</div>
+                    <div class="horse-odds">2.5</div>
+                </div>
+                <div class="horse-card selected" id="horse-3">
+                    <div class="horse-num">#3</div>
+                    <div class="horse-odds">3.5</div>
+                    <div class="horse-status" style="color:var(--accent);">YOUR BET</div>
+                </div>
+                <div class="horse-card" id="horse-5">
+                    <div class="horse-num">#5</div>
+                    <div class="horse-odds">4.2</div>
+                </div>
+                <div class="horse-card" id="horse-7">
+                    <div class="horse-num">#7</div>
+                    <div class="horse-odds">6.0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actors Panel -->
+        <div class="panel">
+            <div class="panel-title"><span class="panel-icon">👥</span> <span id="lbl-actors">Participants</span></div>
+            <div id="actors"></div>
+        </div>
+
+        <!-- Events Panel -->
+        <div class="panel">
+            <div class="panel-title"><span class="panel-icon">📋</span> <span id="lbl-events">Event Stream</span></div>
+            <div id="events"></div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary" id="summary">
+            <div class="summary-title" id="summary-title">✅ Demo Complete</div>
+            <div id="summary-text"></div>
+        </div>
+    </div>
+
+    <!-- Script Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div style="font-weight:700;" id="modal-title">📜 Full Script</div>
+                <button class="modal-close" onclick="hideScripts()">×</button>
+            </div>
+            <div id="script-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // NARRATION SCRIPTS - English & Chinese
+        // ============================================
+        const SCRIPTS = {
+            en: {
+                title: '🏇 Horse Racing Micro-Betting Demo',
+                subtitle: 'Caton C3 • Privy • x402 • ERC-8004 • STB TEE',
+                actors: 'Participants',
+                events: 'Event Stream',
+                betting: 'Live Odds',
+                complete: '✅ Demo Complete',
+                narrating: '🔊 Narrating',
+                mute: '🔇 Mute',
+                unmute: '🔊 Unmute',
+                user: 'Bettor',
+                operator: 'Operator',
+                validator: 'TEE Validator',
+                stb: 'Set-Top Box',
+                narration: {
+                    intro: { text: `Welcome to the Horse Racing Micro-Betting demonstration. Micro-betting allows users to place small bets, as low as one dollar, on fast-moving events like horse racing. The challenge? Traditional video streaming has 12 to 15 seconds of delay, but betting windows close in just 30 seconds. Our solution combines ultra-low latency video, instant micropayments, and blockchain verification.` },
+                    problem: { text: `Here's the problem we solve: every 100 milliseconds of latency costs operators 5 to 10 million dollars annually in rejected bets and disputes. Users see race outcomes on delayed streams before their bets are confirmed. With our technology, we reduce latency to under 500 milliseconds and provide cryptographic proof of fairness.` },
+                    privy_intro: { text: `Phase 1: User Onboarding with Privy. Users log in with Google, Apple, or email. No cryptocurrency experience needed. Privy automatically creates an embedded wallet secured by the device's hardware. No seed phrases to manage or lose.` },
+                    privy_login: { text: `The user logs in with their Google account. Within seconds, a Web3 wallet is created, holding their USDC balance. One hundred dollars ready to bet. The wallet address is derived from their social login, portable across all integrated apps.` },
+                    caton_intro: { text: `Phase 2: Ultra-Low Latency Video with Caton C3. Our technology delivers race video in under 500 milliseconds, compared to 12 seconds for traditional streaming. This is achieved through AI-driven multi-path optimization and forward error correction.` },
+                    caton_delivery: { text: `The race feed is ingested at the Hong Kong Jockey Club. Caton's CRS Gateway encodes the video and extracts frame metadata. Each frame is hashed to create proof-of-latency. The CVP backbone routes the stream through optimal paths to Singapore, avoiding congestion in real-time.` },
+                    caton_frames: { text: `Frame 1001 is now delivered. The hash is 0x7a3b... This hash will be used later to prove exactly what video content was shown at this timestamp. Every 16 milliseconds, a new frame is captured and hashed.` },
+                    odds_intro: { text: `Phase 3: Live Odds and Market State. As the race approaches, odds are calculated in real-time using ksqlDB stream processing. The market is currently OPEN at 3.5 odds for Horse number 3.` },
+                    odds_update: { text: `The odds are synchronized with the video timeline to prevent spoilers. Users cannot see outcomes before they can bet. The Timeline Service ensures fair timing for all participants.` },
+                    bet_intro: { text: `Phase 4: Placing a Bet with x402 and STB TEE. The user decides to bet one dollar on Horse number 3 to win. The bet is sent to their Set-Top Box for secure confirmation.` },
+                    bet_stb: { text: `The Set-Top Box displays the bet on the TV screen. The user confirms by pressing OK on their remote. Inside the STB's Trusted Execution Environment, a secure signature is generated. This hardware-backed signature cannot be forged or intercepted.` },
+                    bet_x402: { text: `The x402 micropayment protocol settles the bet instantly. Transaction cost: 0.01 cents, compared to 30 cents for credit cards. The bet is recorded with a cryptographic link to the video frame hash.` },
+                    bet_accepted: { text: `Bet accepted! The user's balance decreases from 100 dollars to 99 dollars. If Horse number 3 wins, the payout will be 3 dollars and 50 cents. The bet is now immutably logged on the blockchain.` },
+                    race_start: { text: `Phase 5: The Race. The gates open and horses sprint toward the first turn. Watch the video player. Sub-500 millisecond latency means you see the action before traditional viewers.` },
+                    race_progress: { text: `Horse number 3 moves into third position around the final bend. The real-time odds adjust as the race progresses. Micro-markets update every 50 milliseconds.` },
+                    race_finish: { text: `Photo finish! And Horse number 3 wins! The result is confirmed within 2 seconds. Settlement begins immediately.` },
+                    settlement: { text: `Phase 6: Instant Settlement. The payout of 3 dollars and 50 cents is automatically transferred to the user's Privy wallet. Their balance updates from 99 dollars to 102 dollars and 50 cents. Settlement proof is recorded on the Base L2 blockchain.` },
+                    dispute_intro: { text: `Phase 7: Dispute Resolution with ERC-8004. What if a bet is rejected and the user disagrees? Let's simulate a dispute. A user claims their bet was placed before market close but was rejected.` },
+                    dispute_claim: { text: `The user's claim: I bet at 14:32:55.240 UTC. The market closed at 14:32:56.000 UTC. That's 760 milliseconds before close. Why was I rejected?` },
+                    dispute_proof: { text: `The ERC-8004 Validation Registry is queried. Proof-of-Latency data shows the exact video frame delivered to the user at bet time. The frame hash, odds hash, and timestamps are all on-chain and immutable.` },
+                    dispute_tee: { text: `For high-value disputes, a TEE Validator running in AWS Nitro Enclave re-executes the bet decision logic. This hardware-secured computation produces an attestation that cannot be faked.` },
+                    dispute_verdict: { text: `The verdict is delivered: Operator decision was CORRECT. The bet arrived 50 milliseconds AFTER market close. The TEE attestation is posted on-chain. The user can independently verify this proof.` },
+                    conclusion: { text: `Thank you for watching. You've seen the complete micro-betting workflow: Privy for frictionless login, Caton C3 for sub-500-millisecond video, x402 for instant micropayments, STB TEE for hardware security, and ERC-8004 for on-chain dispute resolution. This technology makes fair, transparent, low-latency betting possible at any scale.` }
+                }
+            },
+            zh: {
+                title: '🏇 赛马微投注演示',
+                subtitle: 'Caton C3 • Privy • x402 • ERC-8004 • 机顶盒TEE',
+                actors: '参与者',
+                events: '事件流',
+                betting: '实时赔率',
+                complete: '✅ 演示完成',
+                narrating: '🔊 正在解说',
+                mute: '🔇 静音',
+                unmute: '🔊 取消静音',
+                user: '投注者',
+                operator: '运营商',
+                validator: 'TEE验证器',
+                stb: '机顶盒',
+                narration: {
+                    intro: { text: `欢迎观看赛马微投注演示。微投注允许用户在快节奏的赛事如赛马上下注，金额可低至一美元。挑战是什么？传统视频流有12到15秒的延迟，但投注窗口只有30秒就会关闭。我们的解决方案结合了超低延迟视频、即时微支付和区块链验证。` },
+                    problem: { text: `我们解决的问题是：每100毫秒的延迟每年给运营商造成500万到1000万美元的损失，包括被拒绝的投注和争议。用户在延迟的视频流上看到比赛结果，而他们的投注还未确认。通过我们的技术，我们将延迟降低到500毫秒以下，并提供公平性的密码学证明。` },
+                    privy_intro: { text: `第一阶段：使用Privy进行用户注册。用户可以通过Google、Apple或电子邮件登录。不需要加密货币经验。Privy自动创建一个由设备硬件保护的嵌入式钱包。无需管理或担心丢失助记词。` },
+                    privy_login: { text: `用户使用Google账户登录。几秒钟内，一个Web3钱包被创建，持有他们的USDC余额。100美元准备投注。钱包地址源自他们的社交登录，可在所有集成应用中使用。` },
+                    caton_intro: { text: `第二阶段：Caton C3超低延迟视频。我们的技术在500毫秒内传输赛事视频，而传统流媒体需要12秒。这是通过AI驱动的多路径优化和前向纠错实现的。` },
+                    caton_delivery: { text: `赛事信号在香港赛马会被接收。Caton的CRS网关对视频进行编码并提取帧元数据。每一帧都被哈希以创建延迟证明。CVP骨干网将视频流通过最佳路径路由到新加坡，实时避开拥塞。` },
+                    caton_frames: { text: `帧1001现已传输。哈希值为0x7a3b...这个哈希将用于证明在此时间戳显示的确切视频内容。每16毫秒，就会捕获并哈希一个新帧。` },
+                    odds_intro: { text: `第三阶段：实时赔率和市场状态。随着比赛临近，赔率使用ksqlDB流处理实时计算。市场目前开放，3号马的赔率为3.5。` },
+                    odds_update: { text: `赔率与视频时间线同步以防止剧透。用户无法在能够投注之前看到结果。时间线服务确保所有参与者的时机公平。` },
+                    bet_intro: { text: `第四阶段：使用x402和机顶盒TEE下注。用户决定在3号马胜出上投注1美元。投注被发送到他们的机顶盒进行安全确认。` },
+                    bet_stb: { text: `机顶盒在电视屏幕上显示投注信息。用户按下遥控器上的确定键确认。在机顶盒的可信执行环境内，生成安全签名。这个硬件支持的签名无法被伪造或截获。` },
+                    bet_x402: { text: `x402微支付协议立即结算投注。交易成本：0.01美分，相比信用卡的30美分。投注与视频帧哈希的加密链接一起被记录。` },
+                    bet_accepted: { text: `投注已接受！用户余额从100美元减少到99美元。如果3号马获胜，赔付将为3.50美元。投注现已不可变地记录在区块链上。` },
+                    race_start: { text: `第五阶段：比赛。起跑门打开，马匹向第一个弯道冲刺。观看视频播放器。低于500毫秒的延迟意味着您比传统观众更早看到比赛进展。` },
+                    race_progress: { text: `3号马在最后一个弯道移动到第三位。实时赔率随比赛进展调整。微型市场每50毫秒更新一次。` },
+                    race_finish: { text: `终点冲刺！3号马获胜！结果在2秒内确认。结算立即开始。` },
+                    settlement: { text: `第六阶段：即时结算。3.50美元的赔付自动转入用户的Privy钱包。他们的余额从99美元更新为102.50美元。结算证明记录在Base L2区块链上。` },
+                    dispute_intro: { text: `第七阶段：使用ERC-8004进行争议解决。如果投注被拒绝而用户不同意怎么办？让我们模拟一个争议。用户声称他们的投注在市场关闭前下达，但被拒绝了。` },
+                    dispute_claim: { text: `用户的声明：我在14:32:55.240 UTC下注。市场在14:32:56.000 UTC关闭。那是关闭前760毫秒。为什么我被拒绝了？` },
+                    dispute_proof: { text: `查询ERC-8004验证注册表。延迟证明数据显示在投注时传递给用户的确切视频帧。帧哈希、赔率哈希和时间戳都在链上且不可变。` },
+                    dispute_tee: { text: `对于高价值争议，运行在AWS Nitro安全区的TEE验证器重新执行投注决策逻辑。这种硬件保护的计算产生无法伪造的证明。` },
+                    dispute_verdict: { text: `裁决已出：运营商决定正确。投注在市场关闭后50毫秒到达。TEE证明被发布到链上。用户可以独立验证此证明。` },
+                    conclusion: { text: `感谢观看。您已看到完整的微投注工作流程：Privy实现无摩擦登录，Caton C3实现低于500毫秒的视频传输，x402实现即时微支付，机顶盒TEE提供硬件安全，ERC-8004实现链上争议解决。这项技术使公平、透明、低延迟的投注在任何规模都成为可能。` }
+                }
+            }
+        };
+
+        // Demo Events Sequence
+        const DEMO_EVENTS = [
+            { type: 'narrate', key: 'intro' },
+            { type: 'narrate', key: 'problem' },
+            { type: 'phase', name: { en: 'Phase 1: User Onboarding (Privy)', zh: '第一阶段：用户注册 (Privy)' } },
+            { type: 'narrate', key: 'privy_intro' },
+            { type: 'actor', id: 'user', name: { en: 'Eric (Bettor)', zh: 'Eric（投注者）' }, roleKey: 'user', icon: '👤', cls: 'user' },
+            { type: 'event', tag: 'PRIVY', title: { en: 'Google OAuth Login', zh: 'Google OAuth 登录' }, cls: '' },
+            { type: 'event', tag: 'WALLET', title: { en: 'Wallet Created: 0x7f3B...', zh: '钱包已创建: 0x7f3B...' }, cls: 'payment' },
+            { type: 'narrate', key: 'privy_login' },
+            { type: 'event', tag: 'BALANCE', title: { en: '$100.00 USDC Loaded', zh: '已充值 $100.00 USDC' }, cls: 'payment' },
+            { type: 'phase', name: { en: 'Phase 2: Ultra-Low Latency Video (Caton C3)', zh: '第二阶段：超低延迟视频 (Caton C3)' } },
+            { type: 'narrate', key: 'caton_intro' },
+            { type: 'actor', id: 'operator', name: 'HKJC Operator', roleKey: 'operator', icon: '🏢', cls: 'operator' },
+            { type: 'event', tag: 'CRS', title: { en: 'Ingest: Race 5 Feed @ 1080p60', zh: '接收: 第5场赛事 @ 1080p60' }, cls: 'video' },
+            { type: 'narrate', key: 'caton_delivery' },
+            { type: 'video', frame: 1001, hash: '0x7a3b2f...', latency: 380 },
+            { type: 'event', tag: 'FRAME', title: 'Frame #1001', hash: '0x7a3b2f...', cls: 'video' },
+            { type: 'narrate', key: 'caton_frames' },
+            { type: 'video', frame: 1002, hash: '0x9f1c88...', latency: 395 },
+            { type: 'event', tag: 'FRAME', title: 'Frame #1002', hash: '0x9f1c88...', cls: 'video' },
+            { type: 'phase', name: { en: 'Phase 3: Live Odds & Market', zh: '第三阶段：实时赔率与市场' } },
+            { type: 'narrate', key: 'odds_intro' },
+            { type: 'show_betting' },
+            { type: 'event', tag: 'ODDS', title: { en: 'Market OPEN: #3 @ 3.5', zh: '市场开放: #3 @ 3.5' }, cls: 'bet' },
+            { type: 'narrate', key: 'odds_update' },
+            { type: 'phase', name: { en: 'Phase 4: Placing Bet (x402 + STB TEE)', zh: '第四阶段：下注 (x402 + 机顶盒TEE)' } },
+            { type: 'narrate', key: 'bet_intro' },
+            { type: 'actor', id: 'stb', name: { en: 'Virgin Media V6 (STB)', zh: 'Virgin Media V6 (机顶盒)' }, roleKey: 'stb', icon: '📺', cls: 'stb' },
+            { type: 'event', tag: 'STB', title: { en: '📲 Phone → STB: Confirm $1 bet', zh: '📲 手机 → 机顶盒: 确认 $1 投注' }, cls: 'bet' },
+            { type: 'narrate', key: 'bet_stb' },
+            { type: 'event', tag: 'TEE', title: { en: '🔐 TrustZone Signature Generated', zh: '🔐 TrustZone 签名已生成' }, cls: 'payment' },
+            { type: 'event', tag: 'x402', title: { en: '⚡ Micropayment Settled (<100ms)', zh: '⚡ 微支付已结算 (<100ms)' }, cls: 'payment' },
+            { type: 'narrate', key: 'bet_x402' },
+            { type: 'event', tag: 'BET', title: { en: '✅ Bet Accepted: Win #3 @ 3.5', zh: '✅ 投注已接受: 胜出 #3 @ 3.5' }, cls: 'settlement' },
+            { type: 'narrate', key: 'bet_accepted' },
+            { type: 'phase', name: { en: 'Phase 5: The Race', zh: '第五阶段：比赛' } },
+            { type: 'narrate', key: 'race_start' },
+            { type: 'race_status', status: { en: 'GATES OPEN - Race Started!', zh: '起跑门开启 - 比赛开始！' } },
+            { type: 'video', frame: 1500, hash: '0x3d7be3...', latency: 410, visual: '🏇🏇🏇💨' },
+            { type: 'event', tag: 'LIVE', title: { en: '🏁 Gates Open - Race Started', zh: '🏁 起跑门开启 - 比赛开始' }, cls: 'video' },
+            { type: 'narrate', key: 'race_progress' },
+            { type: 'video', frame: 2800, hash: '0xa80fe2...', latency: 405, visual: '💨🏇🏇🏇' },
+            { type: 'event', tag: 'LIVE', title: { en: '📍 Final Bend - #3 in 3rd', zh: '📍 最后弯道 - #3 第三位' }, cls: 'video' },
+            { type: 'race_status', status: { en: 'PHOTO FINISH...', zh: '终点冲刺...' } },
+            { type: 'narrate', key: 'race_finish' },
+            { type: 'event', tag: 'RESULT', title: { en: '🏆 WINNER: Horse #3!', zh: '🏆 冠军: 3号马！' }, cls: 'settlement' },
+            { type: 'horse_winner' },
+            { type: 'phase', name: { en: 'Phase 6: Instant Settlement', zh: '第六阶段：即时结算' } },
+            { type: 'narrate', key: 'settlement' },
+            { type: 'event', tag: 'PAYOUT', title: { en: '💰 +$3.50 → 0x7f3B...', zh: '💰 +$3.50 → 0x7f3B...' }, cls: 'settlement' },
+            { type: 'event', tag: 'CHAIN', title: { en: 'Settlement Proof: Base L2 #18234567', zh: '结算证明: Base L2 #18234567' }, cls: 'settlement' },
+            { type: 'phase', name: { en: 'Phase 7: Dispute Resolution (ERC-8004)', zh: '第七阶段：争议解决 (ERC-8004)' } },
+            { type: 'narrate', key: 'dispute_intro' },
+            { type: 'event', tag: 'DISPUTE', title: { en: '⚠️ User disputes rejected bet', zh: '⚠️ 用户对被拒投注提出争议' }, cls: 'dispute' },
+            { type: 'narrate', key: 'dispute_claim' },
+            { type: 'event', tag: 'QUERY', title: { en: '🔍 Query ERC-8004 Registry', zh: '🔍 查询 ERC-8004 注册表' }, cls: '' },
+            { type: 'narrate', key: 'dispute_proof' },
+            { type: 'actor', id: 'validator', name: 'AWS Nitro Validator', roleKey: 'validator', icon: '🔐', cls: 'validator' },
+            { type: 'event', tag: 'TEE', title: { en: '🔒 Re-executing in Nitro Enclave', zh: '🔒 在Nitro安全区重新执行' }, cls: '' },
+            { type: 'narrate', key: 'dispute_tee' },
+            { type: 'event', tag: 'VERDICT', title: { en: '⚖️ VERDICT: Operator Correct', zh: '⚖️ 裁决: 运营商正确' }, cls: 'settlement' },
+            { type: 'narrate', key: 'dispute_verdict' },
+            { type: 'event', tag: 'CHAIN', title: { en: 'Attestation Posted: 0x3f9a...', zh: '证明已发布: 0x3f9a...' }, cls: 'settlement' },
+            { type: 'narrate', key: 'conclusion' },
+            { type: 'complete' }
+        ];
+
+        // ============================================
+        // STATE & LOGIC
+        // ============================================
+        let currentLang = 'en';
+        let isMuted = false;
+        let isRunning = false;
+        let currentAudio = null;
+        let allScripts = {};
+
+        const $ = id => document.getElementById(id);
+
+        function updateUI(lang) {
+            const s = SCRIPTS[lang];
+            $('title').textContent = s.title;
+            $('subtitle').textContent = s.subtitle;
+            $('lbl-actors').textContent = s.actors;
+            $('lbl-events').textContent = s.events;
+            $('lbl-betting').textContent = s.betting;
+            $('summary-title').textContent = s.complete;
+            $('narration-label').textContent = s.narrating;
+            $('btn-mute').textContent = isMuted ? s.unmute : s.mute;
+        }
+
+        let progressInterval = null;
+
+        function speak(text, lang, callback, audioKey) {
+            $('narration').classList.add('active');
+            $('narration-text').textContent = text;
+            $('progress-bar').style.width = '0%';
+
+            if (progressInterval) clearInterval(progressInterval);
+
+            if (isMuted || !audioKey) {
+                // Animate progress over 2 seconds when muted
+                let pct = 0;
+                progressInterval = setInterval(() => {
+                    pct += 5;
+                    $('progress-bar').style.width = pct + '%';
+                    if (pct >= 100) clearInterval(progressInterval);
+                }, 100);
+                setTimeout(() => { $('narration').classList.remove('active'); if (callback) callback(); }, 2000);
+                return;
+            }
+
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
+            const audioFile = `audio/${lang}_${audioKey}.mp3`;
+            currentAudio = new Audio(audioFile);
+
+            // Progress bar animation
+            currentAudio.onplay = () => {
+                progressInterval = setInterval(() => {
+                    if (currentAudio && currentAudio.duration > 0) {
+                        const pct = (currentAudio.currentTime / currentAudio.duration) * 100;
+                        $('progress-bar').style.width = pct + '%';
+                    }
+                }, 100);
+            };
+
+            currentAudio.onended = () => {
+                if (progressInterval) clearInterval(progressInterval);
+                $('progress-bar').style.width = '100%';
+                $('narration').classList.remove('active');
+                currentAudio = null;
+                if (callback) callback();
+            };
+            currentAudio.onerror = () => {
+                if (progressInterval) clearInterval(progressInterval);
+                $('narration').classList.remove('active');
+                currentAudio = null;
+                if (callback) callback();
+            };
+            currentAudio.play().catch(() => {
+                if (progressInterval) clearInterval(progressInterval);
+                $('narration').classList.remove('active');
+                if (callback) callback();
+            });
+        }
+
+        function addActor(data, lang) {
+            const role = SCRIPTS[lang][data.roleKey];
+            const name = typeof data.name === 'object' ? data.name[lang] : data.name;
+            $('actors').innerHTML += `<div class="actor"><div class="actor-icon ${data.cls}">${data.icon}</div><div class="actor-info"><div class="actor-name">${name}</div><div class="actor-role">${role}</div></div></div>`;
+        }
+
+        function addEvent(data, lang) {
+            const c = $('events');
+            c.querySelectorAll('.event.current').forEach(el => el.classList.remove('current'));
+            const title = typeof data.title === 'object' ? data.title[lang] : data.title;
+            const hash = data.hash ? `<span class="event-hash">${data.hash}</span>` : '';
+            c.innerHTML += `<div class="event ${data.cls} current"><div class="event-header"><span class="event-tag">${data.tag}</span><span class="event-title">${title}</span>${hash}</div></div>`;
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function updateVideo(data) {
+            $('frame-info').innerHTML = `Frame: ${data.frame}<br>Hash: ${data.hash}`;
+            $('latency-badge').textContent = `⚡ ${data.latency}ms`;
+            if (data.visual) $('race-visual').textContent = data.visual;
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            $('btn-mute').textContent = isMuted ? SCRIPTS[currentLang].unmute : SCRIPTS[currentLang].mute;
+            if (isMuted && currentAudio) { currentAudio.pause(); currentAudio = null; $('narration').classList.remove('active'); }
+        }
+
+        function showScripts() {
+            let html = '';
+            for (const [k, v] of Object.entries(allScripts)) {
+                html += `<div class="script-section"><div class="script-label">${k}</div><div class="script-text">${v}</div></div>`;
+            }
+            $('script-content').innerHTML = html;
+            $('modal').classList.add('visible');
+        }
+        function hideScripts() { $('modal').classList.remove('visible'); }
+
+        async function runDemo(lang) {
+            const scripts = SCRIPTS[lang].narration;
+            allScripts = {};
+
+            for (const step of DEMO_EVENTS) {
+                if (!isRunning) break;
+
+                switch (step.type) {
+                    case 'narrate':
+                        const script = scripts[step.key];
+                        allScripts[step.key] = script.text;
+                        await new Promise(resolve => speak(script.text, lang, resolve, step.key));
+                        break;
+                    case 'phase':
+                        $('phase-name').textContent = step.name[lang];
+                        break;
+                    case 'actor':
+                        addActor(step, lang);
+                        break;
+                    case 'event':
+                        addEvent(step, lang);
+                        break;
+                    case 'video':
+                        updateVideo(step);
+                        break;
+                    case 'show_betting':
+                        $('betting-panel').classList.add('visible');
+                        break;
+                    case 'race_status':
+                        $('race-status').textContent = step.status[lang];
+                        $('live-badge').style.animation = 'pulse 0.5s infinite';
+                        break;
+                    case 'horse_winner':
+                        document.querySelectorAll('.horse-card').forEach(c => c.classList.remove('selected'));
+                        $('horse-3').classList.add('winner');
+                        $('horse-3').querySelector('.horse-status').textContent = '🏆 WINNER';
+                        $('horse-3').querySelector('.horse-status').style.color = 'var(--success)';
+                        break;
+                    case 'complete':
+                        $('phase-name').textContent = SCRIPTS[lang].complete;
+                        $('summary-text').textContent = lang === 'zh' ? '完整的微投注工作流程已演示。' : 'Complete micro-betting workflow demonstrated.';
+                        $('summary').classList.add('visible');
+                        $('btn-script').style.display = 'inline-block';
+                        $('btn-en').disabled = false;
+                        $('btn-zh').disabled = false;
+                        isRunning = false;
+                        break;
+                }
+            }
+        }
+
+        function startDemo(lang) {
+            if (isRunning) return;
+            isRunning = true;
+            currentLang = lang;
+
+            // Reset
+            $('actors').innerHTML = '';
+            $('events').innerHTML = '';
+            $('summary').classList.remove('visible');
+            $('betting-panel').classList.remove('visible');
+            $('btn-script').style.display = 'none';
+            $('btn-mute').style.display = 'inline-block';
+            $('btn-en').disabled = true;
+            $('btn-zh').disabled = true;
+            $('phase-name').textContent = SCRIPTS[lang].title;
+            $('race-status').textContent = lang === 'zh' ? '等待开始...' : 'Waiting to start...';
+            $('frame-info').innerHTML = 'Frame: --<br>Hash: --';
+            $('race-visual').textContent = '🏇🏇🏇';
+            document.querySelectorAll('.horse-card').forEach(c => { c.classList.remove('winner'); c.classList.remove('selected'); });
+            $('horse-3').classList.add('selected');
+            $('horse-3').querySelector('.horse-status').textContent = 'YOUR BET';
+            $('horse-3').querySelector('.horse-status').style.color = 'var(--accent)';
+
+            updateUI(lang);
+            runDemo(lang);
+        }
+
+        $('modal').addEventListener('click', e => { if (e.target.id === 'modal') hideScripts(); });
+    </script>
+</body>
+
+</html>
